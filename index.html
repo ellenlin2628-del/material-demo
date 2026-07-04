@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>募款素材工作台 · 四段接力走查（示範）</title>
+<style>
+  :root{
+    --ink:#1c1a17; --ink2:#4b453d; --line:#d9d2c5; --paper:#f7f4ee;
+    --card:#fffdf8; --accent:#2f5d50; --accent2:#c26b3c;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Noto Serif TC',serif;
+    line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{ max-width:880px; margin:0 auto; padding:0 20px 120px; }
+
+  /* 頂部示範模式列 */
+  .demobar{
+    background:var(--accent); color:#f7f4ee; font-size:12.5px;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    padding:8px 16px; letter-spacing:.04em; flex-wrap:wrap;
+    font-family:ui-monospace,'SF Mono',Menlo,monospace;
+  }
+  .demobar b{ color:#fff; }
+  .demobar .dot{ opacity:.5; }
+
+  /* 狀態列 */
+  .statusbar{
+    max-width:880px; margin:0 auto; padding:12px 20px 0;
+    display:flex; gap:20px; flex-wrap:wrap; font-size:11.5px; color:var(--ink2);
+    font-family:ui-monospace,'SF Mono',Menlo,monospace; letter-spacing:.06em;
+  }
+  .statusbar span b{ color:var(--accent); font-weight:700; }
+
+  /* 標題區 */
+  .masthead{ border-bottom:2px solid var(--ink); padding:22px 0;
+    display:grid; grid-template-columns:1.6fr 1fr; gap:28px; align-items:end; margin-top:8px; }
+  .kicker{ font-family:ui-monospace,'SF Mono',Menlo,monospace; font-size:11px; letter-spacing:.22em;
+    text-transform:uppercase; color:var(--accent2); margin-bottom:12px; }
+  .masthead h1{ font-size:30px; line-height:1.15; margin:0; font-weight:600; letter-spacing:-.01em; }
+  .lede{ font-size:14px; color:var(--ink2); margin:14px 0 0; max-width:46ch; }
+  .principles{ list-style:none; margin:0; padding:0; font-size:12.5px; color:var(--ink2); }
+  .principles li{ padding:7px 0; border-top:1px solid var(--line); }
+  .principles li:first-child{ border-top:none; }
+  .principles span{ display:block; font-weight:700; color:var(--ink); font-size:13px;
+    font-family:ui-monospace,Menlo,monospace; }
+
+  /* 步驟導覽 */
+  .stepnav{ display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 4px; }
+  .stepchip{ display:flex; align-items:center; gap:8px; background:var(--card);
+    border:1px solid var(--line); border-radius:999px; padding:6px 15px 6px 8px;
+    font:inherit; font-size:12.5px; color:var(--ink2); cursor:pointer;
+    transition:border-color .15s, color .15s, background .15s; }
+  .stepchip:hover{ border-color:var(--accent); color:var(--accent); }
+  .stepchip .n{ display:flex; align-items:center; justify-content:center;
+    width:20px; height:20px; border-radius:50%; background:#e7e0d3; color:var(--ink2);
+    font-family:ui-monospace,Menlo,monospace; font-size:11px; font-weight:700; flex:none; }
+  .stepchip.active{ border-color:var(--accent); color:var(--accent); background:#eaf1ee; }
+  .stepchip.active .n{ background:var(--accent); color:#fff; }
+
+  /* 進度條 */
+  .progress{ height:3px; background:var(--line); border-radius:3px; margin:14px 0 0; overflow:hidden; }
+  .progress > i{ display:block; height:100%; background:var(--accent); transition:width .35s ease; }
+
+  /* 分段卡 */
+  .stage{ display:none; margin-top:26px; animation:fade .3s ease; }
+  .stage.show{ display:block; }
+  @keyframes fade{ from{ opacity:0; transform:translateY(6px);} to{ opacity:1; transform:none; } }
+
+  .stage-head{ display:grid; grid-template-columns:auto 1fr; gap:16px; align-items:center;
+    padding-bottom:14px; border-bottom:1px solid var(--line); }
+  .stage-n{ font-family:ui-monospace,Menlo,monospace; font-size:28px; color:var(--accent);
+    font-weight:700; line-height:1; }
+  .stage-titles h2{ margin:0; font-size:19px; font-weight:600; }
+  .stage-titles p{ margin:3px 0 0; font-size:12.5px; color:var(--ink2); }
+
+  /* 輸入 / 輸出區塊 */
+  .block{ margin-top:18px; }
+  .blabel{ font-size:12.5px; font-weight:600; color:var(--ink2); margin-bottom:6px;
+    display:flex; align-items:center; gap:8px; }
+  .blabel .tag{ font-family:ui-monospace,Menlo,monospace; font-size:10px; letter-spacing:.1em;
+    text-transform:uppercase; color:#fff; background:var(--ink2); padding:2px 7px; border-radius:2px; font-weight:600; }
+  .blabel .tag.in{ background:var(--accent2); }
+  .blabel .tag.out{ background:var(--accent); }
+
+  /* 輸入框：模擬填好的樣子，無滾輪自然展開 */
+  .infield{ background:var(--card); border:1px solid var(--line); border-radius:2px;
+    padding:12px 14px; font-size:13.5px; color:var(--ink); white-space:pre-wrap;
+    word-break:break-word; overflow-wrap:anywhere; line-height:1.7; }
+  .infield.short{ color:var(--ink2); }
+  .metaline{ display:flex; gap:22px; flex-wrap:wrap; margin-top:12px; }
+  .metaline .mi{ flex:1; min-width:180px; }
+
+  /* 三個範本並排 */
+  .refgrid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .refgrid .infield{ font-size:12.5px; }
+
+  /* 上傳縮圖列 */
+  .thumbrow{ display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .thumb{ width:70px; height:70px; border:1px solid var(--line); border-radius:2px;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    background:#efe9dd; color:var(--ink2); font-size:9.5px; line-height:1.25; padding:4px;
+    font-family:ui-monospace,Menlo,monospace; }
+
+  /* 輸出框 */
+  .outwrap{ margin-top:8px; border:1px solid var(--line); border-radius:2px; overflow:hidden; background:var(--card); }
+  .outbar{ display:flex; justify-content:space-between; align-items:center;
+    background:#efe9dd; padding:7px 12px; border-bottom:1px solid var(--line); }
+  .outbar .lab{ font-family:ui-monospace,Menlo,monospace; font-size:11px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--accent); }
+  .outbar .fake-copy{ background:none; border:1px solid var(--line); border-radius:2px; padding:3px 12px;
+    font:inherit; font-size:12px; color:var(--ink2); }
+  .out{ margin:0; padding:16px 18px; font-family:inherit; font-size:13.5px; white-space:pre-wrap;
+    word-break:break-word; overflow-wrap:anywhere; line-height:1.78; }
+
+  /* SVG 示意圖框 */
+  .svgwrap{ border-top:1px solid var(--line); padding:16px; background:#fbf9f4; }
+  .svgcap{ font-family:ui-monospace,Menlo,monospace; font-size:11px; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--ink2); margin-bottom:10px; }
+  .svgbox{ max-width:340px; margin:0 auto; }
+  .svgbox svg{ width:100%; height:auto; display:block; }
+
+  /* 接力提示 */
+  .relay{ font-size:12px; color:var(--accent); background:#eaf1ee; border:1px solid #cfe0d9;
+    border-radius:2px; padding:8px 12px; margin-top:14px; display:flex; gap:8px; align-items:flex-start; }
+  .relay b{ font-weight:700; }
+
+  /* 底部導覽按鈕：固定在畫面最下方 */
+  .navbar{ position:fixed; left:0; right:0; bottom:0; z-index:50;
+    background:var(--accent);
+    border-top:1px solid #264a40; box-shadow:0 -2px 12px rgba(28,26,23,.12); }
+  .navbtns{ display:flex; justify-content:space-between; align-items:center; gap:12px;
+    max-width:880px; margin:0 auto; padding:14px 20px; }
+  .navbtns button{ font:inherit; font-size:14px; padding:10px 22px; border-radius:2px; cursor:pointer;
+    transition:background .15s, opacity .15s, border-color .15s, color .15s; }
+  .btn-prev{ background:transparent; border:1px solid rgba(255,255,255,.5); color:#f7f4ee; }
+  .btn-prev:hover:not(:disabled){ border-color:#fff; background:rgba(255,255,255,.12); }
+  .btn-next{ background:#fffdf8; border:none; color:var(--accent); font-weight:600; }
+  .btn-next:hover:not(:disabled){ background:#fff; }
+  .navbtns button:disabled{ opacity:.4; cursor:not-allowed; }
+  .stepcount{ font-family:ui-monospace,Menlo,monospace; font-size:12px; color:#e7e0d3; letter-spacing:.08em; }
+
+  .foot{ margin-top:44px; padding-top:18px; border-top:1px solid var(--line);
+    font-size:12px; color:var(--ink2); }
+
+  @media(max-width:680px){
+    .masthead{ grid-template-columns:1fr; gap:18px; }
+    .masthead h1{ font-size:25px; }
+    .refgrid{ grid-template-columns:1fr; }
+    .stage-head{ grid-template-columns:auto 1fr; }
+    .stepnav{ flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:6px; }
+    .stepchip{ flex:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="demobar">
+  <b>示範模式</b><span class="dot">·</span>
+  <span>此頁為預填走查，用真實一次《種土》募款流程的產出</span><span class="dot">·</span>
+  <span>非互動工具，實際工具在 Claude.ai Artifact 中運作</span>
+</div>
+
+<div class="statusbar">
+  <span>模型 <b>claude-sonnet-4-6</b></span>
+  <span>環境 <b>Claude.ai Artifact</b></span>
+  <span>狀態 <b>已完成四段</b></span>
+  <span>案例 <b>《種土》紀錄片・第三階段集資</b></span>
+</div>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <div>
+      <div class="kicker">募款素材工作台 · 走查示範</div>
+      <h1>從專案資料、數據洞察，<br />到提供策略建議、素材產製。</h1>
+      <p class="lede">
+        四段接力：先分辨事實與臆測，攤開訴求方向，產出 FB 主稿與設計建議，
+        再改成 IG / EDM / Thread。工具做觀察與產製，決定權留在你手上。
+      </p>
+    </div>
+    <ol class="principles">
+      <li><span>先觀察</span>不預設受眾與訴求</li>
+      <li><span>分三層</span>事實 / 推論 / 臆測</li>
+      <li><span>不代決</span>攤開依據，你來選</li>
+    </ol>
+  </header>
+
+  <nav class="stepnav" id="stepnav"></nav>
+  <div class="progress"><i id="progbar"></i></div>
+
+  <!-- ══════════ 01 ══════════ -->
+  <section class="stage show" data-step="0">
+    <div class="stage-head">
+      <div class="stage-n">01</div>
+      <div class="stage-titles">
+        <h2>專案資料 + 數據 → 洞察</h2>
+        <p>先讓 PM 餵入專案背景與募款數據，工具分辨事實、推論與臆測</p>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="blabel"><span class="tag in">輸入</span>專案背景補充（PM 自填）</div>
+      <div class="infield">《種土》紀錄片群眾集資計畫｜行銷重點簡介
+一句話定位
+《無米樂》導演顏蘭權睽違 20 年新作，歷時 8 年、1,800 小時影像紀錄，講述兩位「傻瓜農人」阿仁與安和哥為拯救台灣「死土」而奮鬥的故事。這是一場關於土地永續、被主流忽視的環境議題的紀錄片集資。
+專案背景與故事核心
+土壤因長年化肥與農藥使用逐漸失去生機，議題重要卻鮮少被看見。片中兩位主角各自以行動對抗「死土」：阿仁放下台大光環與科技業生活，舉家遷至高雄，嘗試把城市廚餘轉為有機肥，卻得徒手挑出永遠清不完的塑膠垃圾；安和哥則以有機農法養地，前 5 年顆粒無收，直到第 6 年土壤才重現蚯蚓與生機。然而 6 年前橋頭科學園區進駐，讓好不容易恢復的良田被迫化為水泥地、一切歸零。
+集資目標（Goal）
+讓《種土》順利完成後製並上映院線，把土地永續議題推入大眾視野，特別是青年學子。這是團隊創作生涯首次公開募款。
+集資標的（經費用途）
+本次為第三階段集資，總目標經費 NT$650 萬，規劃用於三大方向：
+
+後製經費 100 萬
+上映發行 300 萬
+宣傳推廣 650 萬（此為當前主打募集項目）
+
+集資目標金額
+
+主目標：NT$650 萬
+平行倡議項目：1 萬張「學子待用券」（開放全台大專院校、高中團體索票觀影；此項不計入 650 萬目標）</div>
+    </div>
+
+    <div class="block">
+      <div class="blabel"><span class="tag in">輸入</span>上傳專案相關資料（圖片）</div>
+      <div class="thumbrow">
+        <div class="thumb">專案數據截圖<br>GA / Ads</div>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="blabel"><span class="tag in">輸入</span>募款數據（GA / Meta Ads / EDM 匯出）</div>
+      <div class="infield">專案檔期結束後，轉換率從7.63%下降到1.82%</div>
+    </div>
+
+    <div class="block">
+      <div class="blabel"><span class="tag out">輸出</span>洞察</div>
+      <div class="outwrap">
+        <div class="outbar"><span class="lab">洞察</span><span class="fake-copy">複製</span></div>
+        <pre class="out">【事實觀察】
+
+整體累計數據（Total列）：單筆交易集資額 NT$6,792,783；定期定額交易次數與集資額均為 0；整體ROAS 6.33；廣告佔比 96.21%；曝光次數 9,076,741；連結點擊次數 98,757；內容瀏覽次數 73,039；購買次數 3,055；花費金額 NT$1,076,819；購買轉換值 NT$6,556,182；ROAS 6.09；CPA NT$352。
+
+目標KPI列：花費金額欄位顯示 NT$1,031,915；CPA目標為 NT$394；其餘欄位為0或無效值（#DIV/0!）。
+
+7/5單日數據：單筆交易集資額 NT$428,680；ROAS 15.75；廣告佔比 64.08%；目標轉換率 7.63%；曝光 182,957；點擊 1,648；內容瀏覽 1,492；購買 139；花費 NT$27,211；購買轉換值 NT$274,700；ROAS 10.10；CPA NT$196。活動標記為「列名片尾只到7/5 12:00，達標300萬」。
+
+7/6單日數據：單筆交易集資額 NT$39,500；ROAS 3.00；廣告佔比 165.82%；目標轉換率 1.82%；曝光 113,959；點擊 855；內容瀏覽 767；購買 26；花費 NT$13,181；購買轉換值 NT$65,500；ROAS 4.97；CPA NT$507。
+
+使用者所述轉換率變化：7/5為 7.63%，7/6為 1.82%，下降約5.8個百分點。
+
+7/6廣告佔比為165.82%，超過100%（花費大於當日集資額）。
+
+整體累計單筆集資額 NT$6,792,783 超過主目標 NT$650 萬，惟定期定額項目整體為零。
+
+---
+
+【推論】
+
+7/5的「列名片尾截止12:00、達標300萬」事件是一個具有明確時限的誘因節點，這與7/5單日轉換率7.63%明顯高於整體均值2.98%的現象在時間上吻合，可合理推導該截止誘因在當日拉升了轉換效率。
+
+7/6廣告佔比達165.82%意味著當日廣告花費已超過當日集資收入，當日ROAS 4.97雖仍大於1，但若以廣告佔比單日虧損角度看，當日投放效率明顯惡化。
+
+7/5截止誘因消失後，7/6缺乏等效的限時或限量誘因，可合理推導這是造成轉換率驟降的結構性因素之一。
+
+整體累計ROAS 6.09 高於目標KPI中未明列的基準，且CPA NT$352低於目標KPI NT$394，顯示整體投放在成本控制上達標。
+
+---
+
+【臆測 + 需要的驗證數據】
+
+臆測一：7/6轉換率下降是否完全因「誘因消失」所致，而非廣告素材、受眾疲勞或競價環境變化造成。目前數據無法區分這幾個因素的貢獻比例。需要的驗證數據：7/6的廣告素材版本紀錄、受眾重疊率或頻率（Frequency）數據、以及7/5 12:00前後的小時級轉換率拆分。
+
+臆測二：7/6曝光量（113,959）雖低於7/5（182,957），但點擊率與瀏覽率的相對比例是否同步惡化，抑或流量品質本身也下降。需要的驗證數據：7/5與7/6的點擊率（CTR）與內容瀏覽率逐日拆分，以及受眾來源（新受眾vs再行銷）的比例。
+
+臆測三：定期定額交易次數與集資額全程為零，是否代表完全沒有人選擇定期定額方案，或是平台技術上未開啟此功能，或數據追蹤未納入此欄位。這筆資料無法判斷。需要的驗證數據：集資平台後台的定期定額方案設定狀態，以及是否有對應的追蹤事件。
+
+臆測四：整體集資額NT$6,792,783是否已計入7/5 12:00前的衝刺貢獻比例，亦即單日高峰對總額的實際佔比。這筆資料無法判斷。需要的驗證數據：各日集資額的完整逐日明細（目前僅有7/5、7/6兩日與Total）。</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 02 ══════════ -->
+  <section class="stage" data-step="1">
+    <div class="stage-head">
+      <div class="stage-n">02</div>
+      <div class="stage-titles">
+        <h2>洞察 → 方向</h2>
+        <p>攤開 2–3 個訴求方向與取捨；選擇權留給你</p>
+      </div>
+    </div>
+
+    <div class="relay">
+      <span>↳</span>
+      <span><b>接力：</b>第二步留白會自動沿用第一步的洞察。這次直接以上一段的事實觀察與推論為基礎產生方向。</span>
+    </div>
+
+    <div class="block">
+      <div class="blabel"><span class="tag out">輸出</span>方向</div>
+      <div class="outwrap">
+        <div class="outbar"><span class="lab">方向</span><span class="fake-copy">複製</span></div>
+        <pre class="out">好，基於你提供的事實觀察與推論，以下是下一波募款素材的方向建議。
+
+---
+
+**方向一：製造下一個有截止感的里程碑誘因**
+
+建立在哪條事實觀察上：7/5單日轉換率7.63%，顯著高於整體均值2.98%；該日活動標記明確指向「列名片尾截止12:00、達標300萬」兩個並行的限時誘因。7/6誘因消失後，轉換率驟降至1.82%。這是目前數據中唯一一次可觀察到的轉換率異常高點，與誘因節點在時間上高度吻合。
+
+預期打動誰、為什麼：已知曉這部片、對議題有共鳴但尚未行動的潛在支持者。這類人通常不是不願意，而是還沒有「現在就要做」的理由。明確截止時間提供了外部動機來源，讓猶豫者得以行動。
+
+低成本驗證方法：設計一個具體且可執行的新誘因節點（例如「限量X名列入感謝名單截止某日某時」或「達標XXX萬解鎖加映場」），單獨對現有再行銷受眾投放，觀察48小時內該受眾的轉換率是否回升至接近7/5水準。投放金額無需大，目的是驗證誘因本身的效力，而非受眾品質的差異。
+
+---
+
+**方向二：用安和哥「歸零」的故事，打學子待用券的倡議入口**
+
+建立在哪條事實觀察上：集資目標中有一個平行項目——1萬張學子待用券，開放全台大專院校與高中團體索票，且此項不計入650萬主目標。這意味著學子待用券是一條可以獨立操作、不依賴個人付款意願的擴散路徑。安和哥的故事有一個可驗證的事實結構：6年有機農法養地，土壤恢復生機，橋頭科學園區進駐後良田變水泥地、一切歸零。這個「努力了又歸零」的結構，在情感上對社會議題敏感的年輕族群有直接共鳴入口。
+
+預期打動誰、為什麼：大學生、高中生，以及會替學生群體決策的老師或學生幹部。這個族群對土地議題未必既有知識，但對「個人努力被結構抹平」的挫敗感有直接的生命經驗投射，且他們的行動門檻低——索券不需要花錢。打動他們的不是「你應該關心土壤」，而是「這個人的8年努力差點被你不知道就消失了」。
+
+低成本驗證方法：選定1至2間有社會議題社群的大學（例如有環境相關系所或農業相關社團），由團隊直接聯繫發一封附有安和哥歸零故事的索券說明信，觀察回應率與後續是否有自發擴散（例如社團內部轉發）。不需要投廣告，純靠人工觸達，驗證這個故事版本對學生組織的號召力。
+
+---
+
+**方向三：以「整體ROAS 6.09、CPA低於目標」為基礎，主動對現有支持者說「你的每一筆錢都有效」**
+
+建立在哪條事實觀察上：整體累計ROAS 6.09，廣告花費NT$1,076,819，帶動集資NT$6,556,182；CPA NT$352低於目標KPI NT$394。這是可以對外說的事實，不是行銷話術，代表這個計畫盡的錢真的被有效使用了。
+
+預期打動誰、為什麼：已經贊助過的人，以及曾接觸但尚未贊助、對「這筆錢會不會消失」存有疑慮的人。台灣群眾集資市場有一個常見的不信任障礙——「我不確定這錢有沒有用」。用真實的投報數字與透明用途說明（後製100萬、發行300萬、宣傳650萬的分項結構已公開），可以對這類疑慮做正面回應，也能給已贊助者一個「再分享給他人」的理由，因為他們可以說「這個計畫錢花得很清楚」。
+
+低成本驗證方法：對已贊助者發送一則簡短的進度更新（不需要廣告投放，透過集資平台既有的後台通知或電子報即可），內容只說一件事：「你們的支持讓這個計畫的每一塊錢帶回6塊錢的影響力，謝謝。」觀察這則通知是否帶來二次分享或新的贊助轉介。
+
+---
+
+**三個方向的取捨**
+
+方向一的優勢是直接對應已驗證的轉換率高點，複製的是已發生過的現象，風險最低；但它需要設計出一個「真實可信」的新誘因，如果誘因設計不夠具體或有人工造作感，效果會大打折扣，且頻繁使用截止誘因會讓受眾對後續誘因免疫。
+
+方向二的優勢是打開一條不依賴付費意願的擴散通道，學子待用券本身是免費的，入場門檻幾乎為零，一旦學生組織願意團體索票，後續的口碑效應是廣告買不到的；但這條路的回報速度慢，不會直接反映在近期集資數字上，且需要人工經營關係，不是一則廣告能自動跑出來的。
+
+方向三的優勢是強化現有支持者的信任與分享意願，成本幾乎為零（電子報通知）；但它對新受眾的拉力有限，因為不認識這個計畫的人不會主動去看一份財務透明報告，它更像是鞏固既有基本盤，而非開拓新客。
+
+如果當前最緊迫的問題是7/6之後轉換率的回穩，方向一最直接。如果中長期目標是院線上映時能帶動真實觀影人數，方向二的地基現在就要開始鋪。方向三則是低成本的保底動作，幾乎沒有理由不做，但單獨做它不足以解決轉換率問題。</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 03 ══════════ -->
+  <section class="stage" data-step="2">
+    <div class="stage-head">
+      <div class="stage-n">03</div>
+      <div class="stage-titles">
+        <h2>方向 + 風格範本 → FB 主稿</h2>
+        <p>貼上風格範本，產出 FB 文案、所需素材、設計建議與排版示意圖</p>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="blabel"><span class="tag in">輸入</span>你選定的方向</div>
+      <div class="infield">**方向三：以「已募集315萬，第二階段還差40多萬就達標」，以及經費運用有明確的規劃；主動讓現有支持者更有信心，知道贊助的錢真的能促進紀錄片順利上映發行。**</div>
+    </div>
+
+    <div class="metaline">
+      <div class="mi">
+        <div class="blabel"><span class="tag in">輸入</span>這波的核心事實</div>
+        <div class="infield">《種土》紀錄片集資計畫採分階段方式推進。第一階段以「後製經費」為目標，募集 100 萬元並已達標；第二階段以「上映發行」為目標，募集 300 萬元同樣已達標；第三階段則以「宣傳推廣」為主打，目標金額 650 萬元，為目前進行中的核心項目。此外，第三階段同步倡議募集 1 萬張「學子待用券」（開放全台大專院校、高中團體索票觀影；此項不計入 650 萬目標）。</div>
+      </div>
+      <div class="mi" style="max-width:200px; flex:0 0 200px;">
+        <div class="blabel"><span class="tag in">輸入</span>語氣</div>
+        <div class="infield short">溫暖但不悲情</div>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="blabel"><span class="tag in">輸入</span>希望的文字 / 設計風格範本（至少三個，分別貼上）</div>
+      <div class="refgrid">
+        <div class="infield">#回饋第二波 收藏《種土》紀錄片 #未公開版 #炭筆插畫手機桌布。現在響應《種土》集資計畫，不限金額、即可收藏 &gt;&gt;https://bit.ly/3YUGb2r
+
+#用一部紀錄片 #照亮每位台灣人的夢</div>
+        <div class="infield">最後 24% 經費缺口⋯《種土》歷時 8 年，只剩最後一哩路，就能被更多人看見！邀請你一起促成：
+
+https://bit.ly/4fzPmLz
+
+感謝兩千多位贊助者的一路相挺 🙏《種土》第三階段目標：宣傳推廣經費⋯</div>
+        <div class="infield">「很感謝有一群人推著《種土》在前進；看著每一步的前進，我都覺得，我看到這部影片，它生命力的可能性⋯ 就像我一開始的初衷，我們只要每個人開始可以看到土，我們就有機會讓台灣的土地被改善，就有機會讓這塊育養我們的土地，它可以呼⋯」</div>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="blabel"><span class="tag in">輸入</span>上傳設計風格範本（圖片，讓 Claude 看設計）</div>
+      <div class="thumbrow">
+        <div class="thumb">範本圖 1<br>集資頁主視覺</div>
+        <div class="thumb">範本圖 2<br>倒數 7 天圖卡</div>
+        <div class="thumb">範本圖 3<br>土壤特寫</div>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="blabel"><span class="tag out">輸出</span>FB 素材包</div>
+      <div class="outwrap">
+        <div class="outbar"><span class="lab">FB 素材包</span><span class="fake-copy">複製文字</span></div>
+        <pre class="out">【FB 文案】
+
+已募集 315 萬，第二階段達標了——謝謝每一位陪我們走到這裡的朋友 🙏
+第三階段還差約 40 萬就能完成，我們想讓你知道：這筆錢，會用在哪裡。
+
+在 650 萬元的宣傳推廣目標裡，超過五成的經費，直接用於行銷宣傳與上映推廣——廣告投放、媒體曝光、讓更多還不認識《種土》的人，有機會在電影院裡看見阿仁、安和哥，以及這塊土地的故事。
+
+這不是在把錢花掉，而是讓 8 年的蹲點、1,800 小時的影像紀錄，真正被看見。
+
+我們一直記得，集資能走到今天，是兩千多位朋友一步一步推著我們前進的。後製完成了、上映確定了，現在最後需要的，是讓它被足夠多的人聽見。
+
+同步進行中：我們也在募集 1 萬張「學子待用券」，希望讓學生們走進電影院，親眼看見農人與土地共好的生命態度——那是課本裡找不到的一堂課。
+
+🌱 第三階段集資目標：650 萬元宣傳推廣經費
+📊 目前已募集 315 萬，還差約 40 萬就達標
+🎬 每一筆贊助，都直接用於推廣這部片走向更多觀眾
+
+還差最後一步，邀請你繼續陪我們走 👉 [集資連結]
+
+───
+
+【所需素材清單】
+
+「進度數字圖卡」，主視覺用途，清楚標示「已募集 315 萬 / 目標 650 萬 / 還差約 40 萬」，讓支持者一眼掌握現況，增強信心感。
+
+「經費用途圓餅圖或橫條圖」，說明用途的透明度圖卡，標示行銷宣傳 38%、上映行銷 16% 等各項佔比，強調超過五成用於推廣，回應方向三核心訴求。
+
+「田間農人主視覺照」，沿用既有攝影素材（農人背影、田野晨光），用於主圖背景，維持品牌視覺一致性。
+
+「《種土》毛筆字 logo」，右上角或左上角放置，與既有貼文風格統一。
+
+「學子待用券說明小圖示或 badge」，附於文案後段，說明同步倡議項目，可用簡單圖示或文字 badge 呈現。
+
+「CTA 按鈕文字」，建議文字為「立即響應，陪我們完成最後一哩路」或「贊助支持 →」，用於連結前的引導句。
+
+───
+
+【設計風格建議】
+
+從三張範本圖觀察到的整體調性是「大地系攝影底 × 毛筆書法字 × 局部高對比色塊」的組合，溫潤而有力量，不走鮮豔網紅風。
+
+配色上以深土褐、橄欖綠、暖米黃為底色系，搭配橘紅色（類似 #C0522A 或磚紅）作為強調色塊背景，黃金色（#D4A843 左右）用於關鍵數字或標題文字，白色作為主要文字色。這次新增的「經費用途圖卡」建議沿用橄欖綠底＋白字，數字以黃金色跳色。
+
+字體感以粗黑體（或類思源黑體 Heavy）作主標，搭配毛筆書法字體的《種土》logo，輔助說明文字用細明或常規黑體，避免使用圓體或可愛字形，整體保持沉穩、有質感的閱讀感受。
+
+視覺調性方向：攝影主視覺維持低飽和、高對比的晨光感，文字資訊區塊以半透明色塊壓底，讓文字清晰可讀又不失與照片融合的溫度。進度數字圖卡若獨立設計，建議用深綠或深褐底色，以大字號白字＋黃金色數字呈現，視覺份量感強，適合在動態牆中停住目光。
+
+───
+
+【排版示意 SVG】</pre>
+        <div class="svgwrap">
+          <div class="svgcap">排版示意圖（SVG 線框）</div>
+          <div class="svgbox">
+            <svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="8" width="384" height="384" fill="none" stroke="#c9c1b2" stroke-width="1.2"/>
+              <!-- logo -->
+              <rect x="300" y="20" width="80" height="34" fill="none" stroke="#c9c1b2" stroke-width="1" stroke-dasharray="4 3"/>
+              <text x="340" y="41" font-size="11" fill="#4b453d" text-anchor="middle" font-family="sans-serif">種土 logo</text>
+              <!-- 主視覺照片 -->
+              <rect x="20" y="20" width="360" height="150" fill="none" stroke="#c9c1b2" stroke-width="1" stroke-dasharray="5 4"/>
+              <text x="200" y="92" font-size="13" fill="#4b453d" text-anchor="middle" font-family="sans-serif">主視覺照片</text>
+              <text x="200" y="110" font-size="10" fill="#8a8175" text-anchor="middle" font-family="sans-serif">農人背影・田野晨光</text>
+              <!-- 主標題色塊 -->
+              <rect x="20" y="182" width="360" height="46" fill="none" stroke="#c26b3c" stroke-width="1.3" stroke-dasharray="5 4"/>
+              <text x="200" y="203" font-size="13" fill="#c26b3c" text-anchor="middle" font-family="sans-serif" font-weight="bold">主標題</text>
+              <text x="200" y="220" font-size="10" fill="#8a8175" text-anchor="middle" font-family="sans-serif">已募集 315 萬，還差約 40 萬就達標！</text>
+              <!-- 進度數字圖卡 -->
+              <rect x="20" y="240" width="175" height="70" fill="none" stroke="#2f5d50" stroke-width="1.2" stroke-dasharray="5 4"/>
+              <text x="107" y="266" font-size="11" fill="#2f5d50" text-anchor="middle" font-family="sans-serif" font-weight="bold">進度數字圖卡</text>
+              <text x="107" y="283" font-size="9" fill="#8a8175" text-anchor="middle" font-family="sans-serif">315萬 / 650萬目標</text>
+              <text x="107" y="296" font-size="9" fill="#8a8175" text-anchor="middle" font-family="sans-serif">缺口約 40 萬</text>
+              <!-- 經費用途圖卡 -->
+              <rect x="205" y="240" width="175" height="70" fill="none" stroke="#2f5d50" stroke-width="1.2" stroke-dasharray="5 4"/>
+              <text x="292" y="266" font-size="11" fill="#2f5d50" text-anchor="middle" font-family="sans-serif" font-weight="bold">經費用途說明圖</text>
+              <text x="292" y="283" font-size="9" fill="#8a8175" text-anchor="middle" font-family="sans-serif">行銷宣傳 38%</text>
+              <text x="292" y="296" font-size="9" fill="#8a8175" text-anchor="middle" font-family="sans-serif">上映行銷 16%</text>
+              <!-- CTA -->
+              <rect x="70" y="326" width="260" height="40" fill="none" stroke="#c26b3c" stroke-width="1.5"/>
+              <text x="200" y="350" font-size="12" fill="#c26b3c" text-anchor="middle" font-family="sans-serif" font-weight="bold">CTA：立即贊助，完成最後一哩路 →</text>
+              <text x="200" y="382" font-size="9" fill="#8a8175" text-anchor="middle" font-family="sans-serif">學子待用券 badge 可置於 CTA 左側或上方</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 04 ══════════ -->
+  <section class="stage" data-step="3">
+    <div class="stage-head">
+      <div class="stage-n">04</div>
+      <div class="stage-titles">
+        <h2>FB 主稿 → IG / EDM / Thread</h2>
+        <p>自動帶入第三步的 FB 定稿，改寫成其他三個管道</p>
+      </div>
+    </div>
+
+    <div class="relay">
+      <span>↳</span>
+      <span><b>接力：</b>已帶入第三步的 FB 主稿，直接改寫成三個管道版本，同一核心訴求、各自符合管道特性。</span>
+    </div>
+
+    <div class="block">
+      <div class="blabel"><span class="tag out">輸出</span>IG / EDM / Thread</div>
+      <div class="outwrap">
+        <div class="outbar"><span class="lab">IG / EDM / Thread</span><span class="fake-copy">複製</span></div>
+        <pre class="out">【IG 貼文】
+
+315 萬，第二階段達標了 🌱
+還差約 40 萬，我們就能完成最後一步。
+
+8 年蹲點、1,800 小時的影像紀錄——
+這筆錢，是讓它被足夠多人看見的力量。
+
+超過五成的經費直接用於宣傳推廣，讓阿仁、安和哥，和這塊土地的故事，真正走進電影院。
+
+我們也在募集 1 萬張學子待用券，讓孩子走進去，看那堂課本裡找不到的課。
+
+陪我們走完最後一哩路 👉 連結在限動
+
+#種土 #紀錄片 #台灣農業 #土地永續 #學子待用券 #群眾集資 #種土紀錄片
+
+---
+
+【Mailchimp EDM】
+
+主旨列 A：還差 40 萬，8 年的故事就能被更多人看見
+主旨列 B：《種土》第三階段：你的支持，是這部片走出去的最後一步
+
+——
+
+阿仁和安和哥在田裡蹲了 8 年，攝影機跟了 1,800 個小時。
+
+後製完成了，上映確定了。現在，只剩一件事還沒做好——讓它被足夠多人聽見。
+
+《種土》第三階段集資目標是 650 萬元的宣傳推廣經費，我們很清楚這個數字要怎麼用。行銷宣傳與上映推廣，合計超過五成的經費直接進入廣告投放、媒體曝光、映後活動，把這部作品和台灣的土地議題，推向還不認識它的觀眾。
+
+目前已募集 315 萬，距離達標還差約 40 萬。
+
+同步進行的，是 1 萬張學子待用券的倡議。我們希望孩子能親眼看見農人與土地共好的生命態度——那是生態永續最真實的一堂課，也是課本給不了的東西。
+
+兩千多位朋友把我們推到了今天這一步。你願意陪我們走完最後一哩路嗎？
+
+立即贊助，完成最後一步 →【集資連結】
+
+---
+
+【Thread（Threads）】
+
+1／
+《種土》第二階段達標了，謝謝所有人 🙏
+現在還差約 40 萬，第三階段就完成了。
+
+2／
+這筆錢不是花掉的，是讓 8 年蹲點、1,800 小時的影像，真的被人看見用的。超過五成直接進廣告和映前推廣，讓還不認識這部片的人有機會走進電影院。
+
+3／
+對了，我們也在募集 1 萬張學子待用券——讓學生免費進去看，看農人怎麼跟土地相處，那是很難在別的地方學到的事。
+
+4／
+最後一步了，連結放這 👉【集資連結】
+如果你覺得這個故事值得被更多人看見，幫我們分出去也好。</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    這是《種土》紀錄片第三階段集資的一次真實走查示範。每段在實際工具中都是即時呼叫 Claude（claude-sonnet-4-6）產生；圖片範本會讓 Claude 實際「看到」設計風格；排版示意圖以 SVG 線框呈現，是位置構圖參考，非最終視覺。工具本身在 Claude.ai Artifact 環境運作，狀態不跨對話保存。
+  </footer>
+
+</div>
+
+<div class="navbar">
+  <div class="navbtns">
+    <button class="btn-prev" id="btnPrev">← 上一步</button>
+    <span class="stepcount" id="stepCount">01 / 04</span>
+    <button class="btn-next" id="btnNext">下一步 →</button>
+  </div>
+</div>
+
+<script>
+  var STEPS = ["數據 → 洞察", "洞察 → 方向", "方向 → FB 主稿", "FB → 多管道"];
+  var cur = 0;
+  var stages = document.querySelectorAll('.stage');
+  var nav = document.getElementById('stepnav');
+  var prog = document.getElementById('progbar');
+  var btnPrev = document.getElementById('btnPrev');
+  var btnNext = document.getElementById('btnNext');
+  var stepCount = document.getElementById('stepCount');
+
+  // 建步驟導覽
+  STEPS.forEach(function(label, i){
+    var b = document.createElement('button');
+    b.className = 'stepchip';
+    b.innerHTML = '<span class="n">' + (i+1) + '</span><span>' + label + '</span>';
+    b.addEventListener('click', function(){ go(i); });
+    nav.appendChild(b);
+  });
+
+  function go(i){
+    if(i < 0 || i > stages.length - 1) return;
+    cur = i;
+    stages.forEach(function(s, idx){ s.classList.toggle('show', idx === cur); });
+    nav.querySelectorAll('.stepchip').forEach(function(c, idx){ c.classList.toggle('active', idx === cur); });
+    prog.style.width = ((cur+1) / stages.length * 100) + '%';
+    stepCount.textContent = ('0'+(cur+1)).slice(-2) + ' / 0' + stages.length;
+    btnPrev.disabled = (cur === 0);
+    btnNext.disabled = (cur === stages.length - 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  btnPrev.addEventListener('click', function(){ go(cur - 1); });
+  btnNext.addEventListener('click', function(){ go(cur + 1); });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowLeft') go(cur - 1);
+    if(e.key === 'ArrowRight') go(cur + 1);
+  });
+
+  go(0);
+</script>
+
+</body>
+</html>
